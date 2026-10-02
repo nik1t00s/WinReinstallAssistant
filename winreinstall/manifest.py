@@ -87,4 +87,17 @@ class BackupManifest:
         ]
         sys_data = data.get("system_settings", {})
         manifest.system_settings = SystemSettingsInfo(**sys_data)
+        paths = [manifest.winget_export_path]
+        paths.extend(i.backup_path for i in manifest.installers)
+        paths.extend(getattr(manifest.system_settings, field) for field in (
+            "wallpaper_backup_path", "taskbar_pins_backup_path",
+            "wifi_profiles_backup_path", "drivers_backup_path",
+        ))
+        base = backup_dir.resolve()
+        for value in paths:
+            if value is None:
+                continue
+            candidate = Path(value)
+            if candidate.is_absolute() or not (base / candidate).resolve().is_relative_to(base):
+                raise ValueError(f"Путь в манифесте выходит за папку бэкапа: {value}")
         return manifest

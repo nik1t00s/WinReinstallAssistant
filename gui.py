@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
+from desktop_theme import apply_theme
 import traceback
 from pathlib import Path
 from typing import Optional
@@ -423,7 +424,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("WinReinstallAssistant — бэкап и восстановление перед переустановкой Windows")
-        self.resize(900, 720)
+        self.resize(1040, 860)
 
         settings = QSettings(ORG_NAME, APP_NAME)
 
@@ -449,11 +450,20 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(central)
 
+    def closeEvent(self, event):
+        workers = [getattr(widget, "worker", None) for widget in self.findChildren(QWidget)]
+        if any(worker is not None and worker.isRunning() for worker in workers):
+            QMessageBox.information(self, "Операция выполняется", "Дождитесь завершения обработки перед закрытием окна.")
+            event.ignore()
+            return
+        event.accept()
+
 
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     window = MainWindow()
+    apply_theme(window, 'Windows · новый старт', 'Сохраните важное. Верните рабочее окружение после переустановки.', ())
     window.show()
     sys.exit(app.exec())
 
