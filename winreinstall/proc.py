@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ctypes
+import os
+import shutil
 import subprocess
 from typing import Callable
 
@@ -38,7 +40,7 @@ def run_streaming(args: list[str], log: LogFn, cwd: str | None = None) -> int:
             cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            creationflags=_CREATE_NO_WINDOW,
+            creationflags=_CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
     except FileNotFoundError:
         log(f"Команда не найдена: {args[0]}")
@@ -62,7 +64,7 @@ def run_capture(args: list[str], cwd: str | None = None, timeout: float | None =
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=timeout,
-            creationflags=_CREATE_NO_WINDOW,
+            creationflags=_CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
         return result.returncode, _decode(result.stdout or b"")
     except FileNotFoundError:
@@ -72,5 +74,4 @@ def run_capture(args: list[str], cwd: str | None = None, timeout: float | None =
 
 
 def command_exists(name: str) -> bool:
-    code, _ = run_capture(["where", name])
-    return code == 0
+    return shutil.which(name) is not None

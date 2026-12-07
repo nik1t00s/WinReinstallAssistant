@@ -81,7 +81,14 @@ def restore_taskbar_pins(backup_dir: Path, log: LogFn) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     count = 0
     for item in backup_dir.glob("*.lnk"):
-        shutil.copy2(item, dest / item.name)
+        target = dest / item.name
+        from .safety import no_links
+        no_links(item); no_links(target)
+        if target.exists():
+            log("Существующий ярлык пропущен: " + item.name)
+            continue
+        with item.open("rb") as source, target.open("xb") as output:
+            shutil.copyfileobj(source, output)
         count += 1
     log(f"Восстановлено ярлыков: {count}. На Windows 11 может потребоваться закрепить их вручную заново — "
         f"новая панель задач не всегда подхватывает файлы автоматически.")
@@ -90,10 +97,10 @@ def restore_taskbar_pins(backup_dir: Path, log: LogFn) -> int:
 
 # ---------------------------------------------------------------- wi-fi
 
-def backup_wifi_profiles(dest_dir: Path, log: LogFn) -> int:
+def backup_wifi_profiles(dest_dir: Path, log: LogFn, include_passwords: bool = False) -> int:
     dest_dir.mkdir(parents=True, exist_ok=True)
     code = run_streaming(
-        ["netsh", "wlan", "export", "profile", f"folder={dest_dir}", "key=clear"],
+        ["netsh", "wlan", "export", "profile", f"folder={dest_dir}"] + (["key=clear"] if include_passwords else []),
         log,
     )
     count = len(list(dest_dir.glob("*.xml")))
@@ -101,7 +108,7 @@ def backup_wifi_profiles(dest_dir: Path, log: LogFn) -> int:
         log("Экспорт Wi-Fi профилей не удался — см. причину в строках выше "
             "(нужны права администратора либо на этом компьютере нет Wi-Fi-адаптера/службы)")
     else:
-        log(f"Сохранено Wi-Fi профилей: {count} (содержат пароли в открытом виде!)")
+        log(f"Сохранено Wi-Fi профилей: {count}" + (" (содержат пароли открытым текстом)" if include_passwords else " (без экспорта открытых паролей)"))
     return count
 
 

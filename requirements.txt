@@ -1,1 +1,1 @@
-PySide6>=6.6
+# Runtime uses the Python standard library. Python is included in the ready build.

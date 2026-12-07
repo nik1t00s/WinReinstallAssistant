@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import subprocess
 
 
 def is_admin() -> bool:
@@ -19,7 +20,7 @@ def relaunch_as_admin() -> bool:
     должен завершиться после вызова), False при ошибке.
     """
     try:
-        params = " ".join(f'"{a}"' for a in sys.argv)
+        params = subprocess.list2cmdline(sys.argv[1:] if getattr(sys,"frozen",False) else sys.argv)
         ret = ctypes.windll.shell32.ShellExecuteW(
             None, "runas", sys.executable, params, None, 1
         )

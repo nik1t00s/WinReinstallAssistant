@@ -15,7 +15,7 @@ def export_packages(export_path: Path, log: LogFn) -> bool:
     """Экспортирует список установленных через winget программ в JSON-файл."""
     export_path.parent.mkdir(parents=True, exist_ok=True)
     if export_path.exists():
-        export_path.unlink()
+        raise FileExistsError("Файл экспорта уже существует. Выберите новую папку копии.")
     code = run_streaming(
         [
             "winget", "export",
@@ -55,4 +55,4 @@ def import_packages(export_path: Path, log: LogFn) -> bool:
     )
     if code != 0:
         log(f"winget import завершился с кодом {code} (часть пакетов могла быть пропущена, например уже установленные)")
-    return True
+    return code == 0
